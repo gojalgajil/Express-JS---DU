@@ -1,13 +1,12 @@
-import pkg from 'pg';
+import pkg from "pg";
 const { Pool } = pkg;
 
-// konfigurasi koneksi
 const pool = new Pool({
-  user: 'postgres',         // username PostgreSQL kamu
-  host: 'localhost',        // biasanya localhost kalau di PC
-  database: 'projects',       // nama database di pgAdmin
-  password: 'Gojal3009', // password PostgreSQL
-  port: 5432,               // default port PostgreSQL
+  user: "postgres",       // ganti sesuai username PostgreSQL kamu
+  host: "localhost",      // biasanya localhost
+  database: "projects",   // ganti sesuai nama database kamu
+  password: "Gojal3009", // password PostgreSQL kamu
+  port: 5432,             // default PostgreSQL port
 });
 
 export default pool;
