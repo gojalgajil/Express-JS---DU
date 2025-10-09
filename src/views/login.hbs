@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+</head>
+<body>
+    <div class="wrap">
+    <form class="card" action="/login" method="post">
+      <h1>Login</h1>
+
+      {{#if message}}
+        <p style="color: red;">{{message}}</p>
+      {{/if}}
+      
+      <div class="field">
+        <label for="email">Email:</label>
+        <br>
+        <input id="email" name="email" type="email" placeholder="contoh@domain.com" required>
+      </div>
+        <br>
+      <div class="field">
+        <label for="password">Password:</label>
+        <br>
+        <input id="password" name="password" type="password" placeholder="Password" required>
+      </div>
+        <br>
+      <button type="submit">Login</button>
+    </form>
+  </div>
+</body>
+</html>

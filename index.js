@@ -3,6 +3,9 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { dirname } from "path";
 import pool from "./db.js"; // koneksi PostgreSQL
+import bcrypt from "bcrypt";
+import flash from "express-flash";
+import session from "express-session";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -21,11 +24,27 @@ app.use(express.static(path.join(__dirname, "src")));
 app.set("view engine", "hbs");
 app.set("views", path.join(__dirname, "src/views"));
 
+app.use(session({
+  secret: 'secretkey',
+  resave: false,
+  saveUninitialized: true,
+}));
+app.use(flash());
 // ------------------- ROUTES -------------------
 
 app.get("/", (req, res) => {
-  res.render("index");
+  let userData;
+  if(req.session.user){
+  userData = {name : req.session.user.name, email : req.session.user.email};
+  } //harus ada yg login, kalau ga nanti undefined
+  res.render("index", {userData});
 });
+
+app.get("/logout", (req,res) => {
+  req.session.destroy();
+  res.redirect("/");
+});
+
 
 app.get("/contact", (req, res) => {
   res.render("contact");
@@ -74,6 +93,65 @@ app.get("/test-db", async (req, res) => {
     res.status(500).send("Koneksi gagal");
   }
 });
+
+app.get("/login", login);
+app.post("/login", handleLogin);
+
+app.get("/register", register);
+app.post("/register", handleRegister);
+
+function register(req, res){
+  res.render("register", {message: req.flash("error") });
+}
+
+async function handleRegister(req, res) {
+  let {name, email, password} = req.body;
+
+  const isRegistered = await pool.query(
+    `SELECT * FROM public.user WHERE email='${email}'`)
+
+  if(isRegistered.rows.length > 0){
+    console.log("Email sudah terdaftar", email);
+    req.flash("error", "email sudah terdaftar");
+    return res.redirect("/register");
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  const query = `INSERT INTO public.user(email, password, name) VALUES ('${email}', '${hashedPassword}', '${name}')`;
+
+  console.log(req.body);
+  const result = await pool.query(query)
+  res.redirect("login");
+} 
+
+function login(req, res){
+  res.render("login", {message:req.flash('error')});
+}
+
+async function handleLogin(req, res){
+  const {email, password} = req.body
+
+  const isRegistered = await pool.query(
+    `SELECT * FROM public.user WHERE email='${email}'`);
+    
+  const isMatch = await bcrypt.compare(password, isRegistered.rows[0].password)
+  
+  if(!isMatch){
+    req.flash ("error", "password salah");
+    return res.redirect('/login')
+  }
+
+  req.session.user = {
+    name : isRegistered.rows[0].name,
+    email : isRegistered.rows[0].email,
+  };
+
+  // req.session.destroy()
+
+  res.redirect("/");
+    
+}
 
 // Jalankan server
 app.listen(port, () => {
