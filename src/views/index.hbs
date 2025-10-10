@@ -37,17 +37,21 @@
     <hr>
 
     <nav>
+      {{#if userData}}
+      <a href="/logout">Logout</a>
+      {{else}}
       <a href="/login">Login</a>
+      {{/if}}
       <a href="/register">Register</a>
     </nav>
-
-
 
     <!-- manggil yg login -->
     {{#if userData}}
       <h1>Hello {{userData.name}}</h1> 
-      <h1>Hi {{userData.email}}</h1> 
-      <a href="/logout">Logout</a>
+      <h1>Hi 
+        {{userData.email}}
+      </h1> 
+      <img src="../assets/uploads/{{userData.profile}}" alt="">
     {{/if}}
 
 

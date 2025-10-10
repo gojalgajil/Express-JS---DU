@@ -7,7 +7,7 @@
 </head>
 <body>
     <div class="wrap">
-    <form class="card" action="/register" method="post">
+    <form class="card" action="/register" method="post" enctype="multipart/form-data">
       <h1>Register</h1>
 
       {{#if message}}
@@ -34,6 +34,13 @@
         <input id="password" name="password" type="password" placeholder="Password" required>
       </div>
       <br>
+
+      <div class="field">
+        <label for="profile">Profile Picture:</label>
+        <br>
+        <input id="profile" name="profile" type="file" required>
+      </div>
+
       <button type="submit">Register</button>
     </form>
   </div>

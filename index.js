@@ -6,6 +6,7 @@ import pool from "./db.js"; // koneksi PostgreSQL
 import bcrypt from "bcrypt";
 import flash from "express-flash";
 import session from "express-session";
+import multer from "multer";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -30,21 +31,47 @@ app.use(session({
   saveUninitialized: true,
 }));
 app.use(flash());
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, './src/assets/uploads')
+  },
+  filename: function (req, file, cb) {
+    cb(null, file.fieldname + Date.now() + path.extname(file.originalname));
+  },
+});
+
+const upload = multer({ storage: storage })
+
 // ------------------- ROUTES -------------------
 
-app.get("/", (req, res) => {
+app.get("/", async (req, res) => {
   let userData;
-  if(req.session.user){
-  userData = {name : req.session.user.name, email : req.session.user.email};
-  } //harus ada yg login, kalau ga nanti undefined
-  res.render("index", {userData});
+
+  if (req.session.user) {
+    try {
+      const query = `SELECT profile FROM public.user WHERE email='${req.session.user.email}'`;
+      const result = await pool.query(query);
+
+      userData = {
+        name: req.session.user.name,
+        email: req.session.user.email,
+        profile: result.rows[0].profile,
+      };
+    } 
+    catch (err) {
+      console.error("Error ambil profile:", err);
+    }
+  }
+
+  // harus ada yang login, kalau nggak nanti undefined
+  res.render("index", { userData });
 });
 
 app.get("/logout", (req,res) => {
   req.session.destroy();
   res.redirect("/");
 });
-
 
 app.get("/contact", (req, res) => {
   res.render("contact");
@@ -98,7 +125,7 @@ app.get("/login", login);
 app.post("/login", handleLogin);
 
 app.get("/register", register);
-app.post("/register", handleRegister);
+app.post("/register", upload.single('profile'), handleRegister);
 
 function register(req, res){
   res.render("register", {message: req.flash("error") });
@@ -106,6 +133,8 @@ function register(req, res){
 
 async function handleRegister(req, res) {
   let {name, email, password} = req.body;
+
+  // return console.log(req.file); // biar muncul keterangan filenya di terminal
 
   const isRegistered = await pool.query(
     `SELECT * FROM public.user WHERE email='${email}'`)
@@ -118,7 +147,7 @@ async function handleRegister(req, res) {
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  const query = `INSERT INTO public.user(email, password, name) VALUES ('${email}', '${hashedPassword}', '${name}')`;
+  const query = `INSERT INTO public.user(email, password, name, profile) VALUES ('${email}', '${hashedPassword}', '${name}', '${req.file.filename}')`;
 
   console.log(req.body);
   const result = await pool.query(query)
@@ -134,7 +163,9 @@ async function handleLogin(req, res){
 
   const isRegistered = await pool.query(
     `SELECT * FROM public.user WHERE email='${email}'`);
-    
+  
+  if (isRegistered.rows.length === 0) return res.redirect("/login");
+  
   const isMatch = await bcrypt.compare(password, isRegistered.rows[0].password)
   
   if(!isMatch){
