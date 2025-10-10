@@ -14,6 +14,7 @@ const __dirname = dirname(__filename);
 const app = express();
 const port = 3000;
 
+
 // Middleware untuk membaca data dari form & JSON
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -37,7 +38,8 @@ const storage = multer.diskStorage({
     cb(null, './src/assets/uploads')
   },
   filename: function (req, file, cb) {
-    cb(null, file.fieldname + Date.now() + path.extname(file.originalname));
+    const uniqueName = Date.now() + "-" + file.originalname;
+    cb(null, uniqueName);
   },
 });
 
@@ -84,32 +86,43 @@ app.get("/project", (req, res) => {
 // ------------------- API -------------------
 
 // Tambah project baru
-app.post("/project", async (req, res) => {
-  const { name, start, end, desc } = req.body;
-  console.log("📩 Data diterima:", req.body);
+app.post("/project", upload.single('image'), async (req, res) => {
+  const { projectname, startDate, endDate, description } = req.body;
+    const imageFilename = req.file ? req.file.filename : null;
+  // const { name, start, end, desc } = req.body;
+  // const image = req.file ? req.file.filename : null;
+
+  console.log("Data diterima:", req.body);
+  console.log("File diterima:", req.file);
 
   try {
     const query = `
-      INSERT INTO project ("projectname", "startDate", "endDate", "description")
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO project ("projectname", "startDate", "endDate", "description", "image")
+      VALUES ($1, $2, $3, $4, $5)
     `;
-    await pool.query(query, [name, start, end, desc]);
-    res.send("Project added successfully!");
+    // await pool.query(query, [name, start, end, desc, image]);
+    await pool.query(query, [projectname, startDate, endDate, description, imageFilename]);
+
+    console.log("Project berhasil masuk ke database!");
+    res.status(200).send("Project added successfully!");
   } catch (err) {
-    console.error("❌ Error tambah project:", err);
+    console.error("Error tambah project:", err);
     res.status(500).send("Terjadi kesalahan saat menambahkan project");
   }
 });
+
 // Ambil semua project
 app.get("/projects", async (req, res) => {
   try {
     const result = await pool.query('SELECT * FROM public."project" ORDER BY id ASC');
     res.json(result.rows);
   } catch (err) {
-    console.error("❌ Error ambil project:", err);
+    console.error("Error ambil project:", err);
     res.status(500).json({ error: "Gagal ambil data project" });
   }
 });
+
+app.use("/uploads", express.static(path.join(__dirname, "src/assets/uploads")));
 
 app.get("/test-db", async (req, res) => {
   try {

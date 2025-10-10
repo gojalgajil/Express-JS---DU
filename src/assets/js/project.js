@@ -1,22 +1,18 @@
-// project.js
-
-// Tambah project baru
-// Tambah project baru
 async function addProject(event) {
   event.preventDefault();
 
-  const name = document.getElementById("projectName").value;
-  const start = document.getElementById("startDate").value;
-  const end = document.getElementById("endDate").value;
-  const desc = document.getElementById("description").value;
+  // Buat formData secara manual
+  const formData = new FormData();
+  formData.append("projectname", document.getElementById("projectname").value);
+  formData.append("startDate", document.getElementById("startDate").value);
+  formData.append("endDate", document.getElementById("endDate").value);
+  formData.append("description", document.getElementById("description").value);
+  formData.append("image", document.getElementById("inputProjectImage").files[0]);
 
   try {
-    const response = await fetch("/project", {  // 🔥 ubah di sini
+    const response = await fetch("/project", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ name, start, end, desc }),
+      body: formData,
     });
 
     if (!response.ok) throw new Error("Gagal menambahkan project");
@@ -25,12 +21,12 @@ async function addProject(event) {
     document.getElementById("projectForm").reset();
     await renderProjects();
   } catch (err) {
-    console.error(err);
-    alert("❌ Terjadi kesalahan saat menambahkan project");
+    console.error("Error saat tambah project:", err);
+    alert("Terjadi kesalahan saat menambahkan project");
   }
 }
 
-// Tampilkan semua project dari database
+// Render project dari database
 async function renderProjects() {
   try {
     const response = await fetch("/projects");
@@ -42,11 +38,12 @@ async function renderProjects() {
     projects.forEach((p) => {
       list.innerHTML += `
         <div class="col-md-4">
-          <div class="card h-100">
+          <div class="card h-100 shadow-sm">
+            ${p.image ? `<img src="/uploads/${p.image}" class="card-img-top" alt="${p.projectname}">` : ""}
             <div class="card-body">
               <h5 class="card-title">${p.projectname}</h5>
-              <p class="card-text"><strong>Duration:</strong> ${p.startdate} - ${p.enddate}</p>
-              <p>${p.description}</p>
+              <p class="card-text"><strong>Duration:</strong> ${p.startDate} - ${p.endDate}</p>
+              <p class="card-text">${p.description}</p>
             </div>
           </div>
         </div>
@@ -57,7 +54,6 @@ async function renderProjects() {
   }
 }
 
-// Render saat halaman dibuka
+document.getElementById("projectForm").addEventListener("submit", addProject);
+
 renderProjects();
-
-
